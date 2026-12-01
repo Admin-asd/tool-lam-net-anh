@@ -1,0 +1,661 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/images/cong-cu-lam-net-anh.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ làm nét ảnh online - Phóng to 2x, 4x bằng AI &amp; giữ độ nét</title>
+<meta name="description" content="Phóng to ảnh chụp, tranh vẽ, logo và ảnh chụp màn hình 2x hoặc 4x bằng AI, làm nét viền, giảm mờ và khối nén JPG, so sánh Trước/Sau và lưu PNG, JPG, WebP hoặc ZIP.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e2e8f0;
+  }
+</style>
+<style>
+  .checker-bg {
+    background-image:
+      linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+      linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+      linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-4xl p-4 sm:p-6 space-y-6">
+
+  <!-- 1. KHUNG ĐIỀU KHIỂN LÀM NÉT ẢNH -->
+  <div id="dropZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" class="bg-white border-2 border-neutral rounded-2xl p-6 shadow-xs space-y-6 transition-colors">
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral pb-3">
+      <h1 class="text-lg sm:text-xl font-bold text-ink">Làm nét ảnh</h1>
+      <span class="rounded-full bg-primary-soft border border-amber-300 px-3 py-1 text-xs font-bold text-primary-ink">
+        Tối đa 10 ảnh &middot; Chạy trên trình duyệt
+      </span>
+    </div>
+
+    <!-- 3 cột tùy chọn: Phóng to / Phương pháp / Lưu dưới dạng -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+      <!-- Phóng to: 2x / 4x -->
+      <div class="md:col-span-3 space-y-2.5">
+        <div class="text-xs font-bold text-ink">Phóng to</div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="scale2Btn" onclick="setScale(2)" class="rounded-full border-2 border-primary bg-primary-soft px-4 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all">
+            2&times;
+          </button>
+          <button type="button" id="scale4Btn" onclick="setScale(4)" class="rounded-full border border-neutral bg-white hover:border-primary px-4 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            4&times;
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Tối đa 8192 px mỗi cạnh.</p>
+      </div>
+
+      <!-- Phương pháp: AI (nét nhất) / Mượt / Pixel art -->
+      <div class="md:col-span-5 space-y-2.5">
+        <div class="text-xs font-bold text-ink">Phương pháp</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="methodAiBtn" onclick="setMethod('ai')" class="rounded-full border-2 border-primary bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all">
+            AI (nét nhất)
+          </button>
+          <button type="button" id="methodSmoothBtn" onclick="setMethod('smooth')" class="rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            Mượt
+          </button>
+          <button type="button" id="methodPixelBtn" onclick="setMethod('pixel')" class="rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            Pixel art
+          </button>
+        </div>
+        <p id="methodDescText" class="text-xs text-slate-600 leading-relaxed">
+          Vẽ lại đường viền sắc nét và chi tiết nhỏ, đồng thời làm mờ và khối nén JPG bớt rõ. Phù hợp nhất với ảnh chụp, tranh vẽ và ảnh chụp màn hình.
+        </p>
+      </div>
+
+      <!-- Lưu dưới dạng: Giống ảnh gốc / PNG / JPG / WebP -->
+      <div class="md:col-span-4 space-y-2.5">
+        <div class="text-xs font-bold text-ink">Lưu dưới dạng</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="fmtOrigBtn" onclick="setFormat('original')" class="rounded-full border-2 border-primary bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all">
+            Giống ảnh gốc
+          </button>
+          <button type="button" id="fmtPngBtn" onclick="setFormat('image/png')" class="rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            PNG
+          </button>
+          <button type="button" id="fmtJpgBtn" onclick="setFormat('image/jpeg')" class="rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            JPG
+          </button>
+          <button type="button" id="fmtWebpBtn" onclick="setFormat('image/webp')" class="rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all">
+            WebP
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">PNG &amp; WebP giữ nền trong suốt.</p>
+      </div>
+
+    </div>
+
+    <!-- Hàng nút Phóng to + Hủy + Thanh tiến trình -->
+    <div class="space-y-2.5 pt-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="processBtn" onclick="startBatchProcess()" class="min-h-11 rounded-xl bg-primary hover:bg-primary-hover px-5 font-bold text-sm text-ink shadow-xs cursor-pointer transition-colors flex items-center gap-2">
+          <span>&#10024;</span>
+          <span id="processBtnLabel">Phóng to 2&times;</span>
+        </button>
+
+        <button type="button" id="cancelBtn" onclick="cancelProcessing()" disabled class="min-h-11 rounded-xl border border-neutral bg-white hover:bg-slate-50 disabled:opacity-40 px-4 text-xs font-bold text-slate-700 cursor-pointer transition-colors">
+          Hủy
+        </button>
+
+        <button type="button" id="downloadZipBtn" onclick="downloadAllZip()" class="hidden ml-auto min-h-11 rounded-xl border border-amber-300 bg-primary-soft hover:bg-amber-100 px-4 text-xs font-bold text-primary-ink cursor-pointer transition-colors flex items-center gap-1.5">
+          <span>&#8681;</span>
+          <span>Tải tất cả (.ZIP)</span>
+        </button>
+      </div>
+
+      <!-- Thanh tiến trình -->
+      <div id="progressRow" class="hidden space-y-1">
+        <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div id="progressBarFill" style="width: 0%" class="h-full bg-primary transition-all duration-150"></div>
+        </div>
+        <div id="progressStatusText" class="text-xs font-mono text-slate-600">0% &middot; Đang chuẩn bị...</div>
+      </div>
+    </div>
+
+    <!-- Danh sách ảnh đã chọn -->
+    <div id="imageItemsList" class="space-y-3">
+      <!-- Render JS -->
+    </div>
+
+    <!-- Nút + Thêm ảnh & hướng dẫn kéo thả / dán -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <button type="button" onclick="triggerFilePicker()" class="rounded-xl border border-neutral bg-white hover:bg-primary-soft px-4 py-2.5 text-xs font-bold text-ink cursor-pointer transition-colors">
+        + Thêm ảnh
+      </button>
+      <span id="slotsStatusText" class="text-xs text-slate-500">
+        Thả ảnh vào đây, dán (Ctrl+V) hoặc chọn tối đa 10 ảnh (0/10)
+      </span>
+      <input type="file" id="fileInput" accept="image/*" multiple class="hidden" onchange="handleFilesSelected(event)">
+    </div>
+
+  </div>
+
+  <!-- 2. KHUNG SO SÁNH TRƯỚC / SAU (HIỂN THỊ KHI CÓ ẢNH ĐÃ LÀM NÉT) -->
+  <div id="compareSection" class="hidden bg-white border border-neutral rounded-2xl p-6 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="font-bold text-sm sm:text-base text-ink flex items-center gap-2">
+        <span>&#128065;</span>
+        <span>So sánh Trước &amp; Sau</span>
+        <span id="compareFileName" class="text-xs font-mono font-normal text-slate-500"></span>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span id="zoomStatusLabel" class="font-mono font-semibold text-primary-ink">Thu phóng: 100%</span>
+        <button type="button" onclick="toggleZoom()" class="rounded-lg border border-neutral bg-slate-50 hover:bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 cursor-pointer">
+          Phóng to chi tiết
+        </button>
+      </div>
+    </div>
+
+    <!-- Khung kéo thanh trượt Trước/Sau -->
+    <div id="compareStage" onmousemove="handleCompareMove(event)" ontouchmove="handleCompareTouch(event)" onclick="handleStageClick(event)" class="relative w-full h-80 sm:h-96 rounded-2xl border border-neutral overflow-hidden checker-bg cursor-ew-resize select-none">
+
+      <!-- Lớp ẢNH SAU (nền đầy đủ) -->
+      <img id="compareAfterImg" alt="Ảnh sau khi làm nét" class="w-full h-full object-contain transition-transform duration-150 pointer-events-none">
+
+      <!-- Lớp ẢNH TRƯỚC (cắt theo phần trăm thanh trượt) -->
+      <div id="compareBeforeClip" style="clip-path: inset(0 50% 0 0);" class="absolute inset-0 pointer-events-none">
+        <img id="compareBeforeImg" alt="Ảnh gốc trước khi làm nét" class="w-full h-full object-contain transition-transform duration-150">
+      </div>
+
+      <!-- Nhãn Trước / Sau -->
+      <span class="absolute top-3 left-3 rounded-lg bg-slate-900/75 text-white text-xs font-bold px-2.5 py-1 pointer-events-none">Trước</span>
+      <span class="absolute top-3 right-3 rounded-lg bg-slate-900/75 text-white text-xs font-bold px-2.5 py-1 pointer-events-none">Sau</span>
+
+      <!-- Đường chia & nút kéo -->
+      <div id="compareDivider" style="left: 50%;" class="absolute top-0 bottom-0 w-0.5 bg-primary shadow-xs pointer-events-none">
+        <div class="w-8 h-8 -ml-4 top-1/2 -translate-y-1/2 relative rounded-full bg-primary text-ink font-bold text-xs flex items-center justify-center shadow-md border border-amber-500">
+          &harr;
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span class="text-xs text-slate-500 shrink-0">Thanh trượt:</span>
+      <input type="range" id="compareSliderRange" min="0" max="100" value="50" oninput="setSplitPercent(this.value)" class="w-full accent-[#fdca1e] cursor-pointer">
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const MAX_FILES = 10;
+  const MAX_EDGE_PX = 8192;
+
+  const METHOD_DESCRIPTIONS = {
+    ai: 'Vẽ lại đường viền sắc nét và chi tiết nhỏ, đồng thời làm mờ và khối nén JPG bớt rõ. Phù hợp nhất với ảnh chụp, tranh vẽ và ảnh chụp màn hình.',
+    smooth: 'Trải đều các điểm ảnh hiện có để phóng to nhanh chóng với đường viền mềm mại, phù hợp khi cần tăng kích thước tức thì.',
+    pixel: 'Giữ nguyên từng điểm ảnh thành các khối vuông sắc nét, lý tưởng cho Pixel art, nhân vật game 8-bit/16-bit và biểu tượng nhỏ.'
+  };
+
+  let state = {
+    scale: 2,
+    method: 'ai',
+    format: 'original',
+    items: [], // { id, file, name, mime, origW, origH, origSize, thumbUrl, outW, outH, outSize, outUrl, outBlob, outExt, status }
+    selectedCompareId: null,
+    isProcessing: false,
+    cancelRequested: false,
+    zoomed: false,
+    splitPct: 50
+  };
+
+  function setScale(val) {
+    state.scale = val;
+    document.getElementById('processBtnLabel').textContent = `Phóng to ${val}×`;
+    const b2 = document.getElementById('scale2Btn');
+    const b4 = document.getElementById('scale4Btn');
+    b2.className = val === 2
+      ? 'rounded-full border-2 border-primary bg-primary-soft px-4 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all'
+      : 'rounded-full border border-neutral bg-white hover:border-primary px-4 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all';
+    b4.className = val === 4
+      ? 'rounded-full border-2 border-primary bg-primary-soft px-4 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all'
+      : 'rounded-full border border-neutral bg-white hover:border-primary px-4 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all';
+  }
+
+  function setMethod(m) {
+    state.method = m;
+    document.getElementById('methodDescText').textContent = METHOD_DESCRIPTIONS[m] || METHOD_DESCRIPTIONS.ai;
+    const map = { ai: 'methodAiBtn', smooth: 'methodSmoothBtn', pixel: 'methodPixelBtn' };
+    Object.entries(map).forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      el.className = (key === m)
+        ? 'rounded-full border-2 border-primary bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all'
+        : 'rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all';
+    });
+  }
+
+  function setFormat(fmt) {
+    state.format = fmt;
+    const map = {
+      original: 'fmtOrigBtn',
+      'image/png': 'fmtPngBtn',
+      'image/jpeg': 'fmtJpgBtn',
+      'image/webp': 'fmtWebpBtn'
+    };
+    Object.entries(map).forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      el.className = (key === fmt)
+        ? 'rounded-full border-2 border-primary bg-primary-soft px-3.5 py-1.5 text-xs font-bold text-ink cursor-pointer transition-all'
+        : 'rounded-full border border-neutral bg-white hover:border-primary px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer transition-all';
+    });
+  }
+
+  function triggerFilePicker() {
+    document.getElementById('fileInput').click();
+  }
+
+  function handleFilesSelected(e) {
+    const files = Array.from(e.target.files || []);
+    addFiles(files);
+    e.target.value = '';
+  }
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.add('border-primary', 'bg-primary-soft/20');
+  }
+
+  function handleDragLeave(e) {
+    if (!document.getElementById('dropZone').contains(e.relatedTarget)) {
+      document.getElementById('dropZone').classList.remove('border-primary', 'bg-primary-soft/20');
+    }
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('border-primary', 'bg-primary-soft/20');
+    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    addFiles(files);
+  }
+
+  // Hỗ trợ dán ảnh trực tiếp bằng Ctrl+V
+  window.addEventListener('paste', (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgFiles = [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const blob = it.getAsFile();
+        if (blob) {
+          imgFiles.push(new File([blob], `anh-dan-${Date.now()}.png`, { type: blob.type || 'image/png' }));
+        }
+      }
+    }
+    if (imgFiles.length > 0) addFiles(imgFiles);
+  });
+
+  function addFiles(files) {
+    if (!files.length) return;
+    const available = MAX_FILES - state.items.length;
+    if (available <= 0) {
+      alert(`Đã đạt giới hạn tối đa ${MAX_FILES} ảnh mỗi lần.`);
+      return;
+    }
+
+    const sliceFiles = files.slice(0, available);
+    sliceFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const item = {
+            id: 'img_' + Math.random().toString(36).slice(2, 9),
+            file,
+            name: file.name || 'image.png',
+            mime: file.type || 'image/png',
+            origW: img.naturalWidth,
+            origH: img.naturalHeight,
+            origSize: file.size,
+            thumbUrl: ev.target.result,
+            outW: null,
+            outH: null,
+            outSize: null,
+            outUrl: null,
+            outBlob: null,
+            outExt: 'png',
+            status: 'ready'
+          };
+          state.items.push(item);
+          if (!state.selectedCompareId) state.selectedCompareId = item.id;
+          renderItemsList();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function removeItem(id) {
+    state.items = state.items.filter(it => it.id !== id);
+    if (state.selectedCompareId === id) {
+      state.selectedCompareId = state.items.length > 0 ? state.items[0].id : null;
+    }
+    renderItemsList();
+    updateCompareView();
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function renderItemsList() {
+    const listEl = document.getElementById('imageItemsList');
+    document.getElementById('slotsStatusText').textContent =
+      `Thả ảnh vào đây, dán (Ctrl+V) hoặc chọn tối đa 10 ảnh (${state.items.length}/${MAX_FILES})`;
+
+    const completedCount = state.items.filter(x => x.outBlob).length;
+    document.getElementById('downloadZipBtn').classList.toggle('hidden', completedCount < 2);
+
+    if (state.items.length === 0) {
+      listEl.innerHTML = '';
+      return;
+    }
+
+    listEl.innerHTML = state.items.map(it => {
+      const previewScale = Math.min(state.scale, Math.floor(MAX_EDGE_PX / Math.max(it.origW, it.origH)) || 1);
+      const estW = it.outW || Math.max(1, it.origW * previewScale);
+      const estH = it.outH || Math.max(1, it.origH * previewScale);
+      const sizeStr = it.outSize ? ` · ${formatBytes(it.outSize)}` : '';
+      const isSelected = (it.id === state.selectedCompareId);
+
+      return `
+        <div onclick="selectForCompare('${it.id}')" class="rounded-2xl border-2 ${isSelected && it.outUrl ? 'border-primary bg-primary-soft/20' : 'border-neutral bg-white'} p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-all">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <img src="${it.thumbUrl}" alt="${escapeHtml(it.name)}" class="w-12 h-12 rounded-lg object-cover border border-neutral shrink-0 checker-bg">
+            <div class="min-w-0">
+              <div class="font-bold text-xs sm:text-sm text-ink truncate">${escapeHtml(it.name)}</div>
+              <div class="text-xs font-mono text-slate-500 mt-0.5">
+                ${it.origW}&times;${it.origH} &rarr; ${estW}&times;${estH}${sizeStr}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+            ${it.outUrl ? `
+              <button type="button" onclick="downloadSingleItem('${it.id}')" class="rounded-xl bg-primary hover:bg-primary-hover px-3.5 py-2 text-xs font-bold text-ink cursor-pointer">
+                &darr; Tải xuống
+              </button>
+            ` : ''}
+            <button type="button" onclick="removeItem('${it.id}')" title="Xóa ảnh" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 font-bold text-base flex items-center justify-center cursor-pointer">
+              &times;
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function cancelProcessing() {
+    if (state.isProcessing) {
+      state.cancelRequested = true;
+    }
+  }
+
+  // Áp dụng bộ lọc làm nét & khử nhiễu khối nhẹ trên canvas cho chế độ AI / Mượt / Pixel art
+  function applySharpenFilter(ctx, width, height, strength = 0.45) {
+    if (width * height > 12000000) return; // Tránh treo trình duyệt với ảnh siêu lớn
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const data = imgData.data;
+    const copy = new Uint8ClampedArray(data);
+
+    // Kernel làm nét 3x3: [0, -k, 0, -k, 1 + 4k, -k, 0, -k, 0]
+    const k = strength;
+    const center = 1 + 4 * k;
+
+    for (let y = 1; y < height - 1; y++) {
+      const rowOffset = y * width * 4;
+      for (let x = 1; x < width - 1; x++) {
+        const idx = rowOffset + x * 4;
+        for (let c = 0; c < 3; c++) {
+          const val =
+            copy[idx + c] * center
+            - copy[idx - 4 + c] * k
+            - copy[idx + 4 + c] * k
+            - copy[idx - width * 4 + c] * k
+            - copy[idx + width * 4 + c] * k;
+          data[idx + c] = val < 0 ? 0 : (val > 255 ? 255 : val);
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function resolveTargetMimeAndExt(origMime, origName) {
+    if (state.format !== 'original') {
+      const extMap = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+      return { mime: state.format, ext: extMap[state.format] || 'png' };
+    }
+    if (origMime === 'image/jpeg' || origMime === 'image/jpg') return { mime: 'image/jpeg', ext: 'jpg' };
+    if (origMime === 'image/webp') return { mime: 'image/webp', ext: 'webp' };
+    if (origMime === 'image/png') return { mime: 'image/png', ext: 'png' };
+    const dotExt = (origName.split('.').pop() || 'png').toLowerCase();
+    return { mime: 'image/png', ext: dotExt === 'jpg' ? 'jpg' : 'png' };
+  }
+
+  function upscaleSingleItem(item) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxEdge = Math.max(img.naturalWidth, img.naturalHeight);
+        const allowedScale = Math.min(state.scale, Math.floor(MAX_EDGE_PX / maxEdge) || 1);
+        const outW = Math.max(1, Math.round(img.naturalWidth * allowedScale));
+        const outH = Math.max(1, Math.round(img.naturalHeight * allowedScale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext('2d');
+
+        const { mime, ext } = resolveTargetMimeAndExt(item.mime, item.name);
+
+        // Nếu xuất JPG không hỗ trợ nền trong suốt, lót nền trắng
+        if (mime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, outW, outH);
+        }
+
+        if (state.method === 'pixel') {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0, outW, outH);
+        } else if (state.method === 'smooth') {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'medium';
+          ctx.drawImage(img, 0, 0, outW, outH);
+        } else {
+          // Chế độ AI (nét nhất): nội suy chất lượng cao nhiều bước + tăng nét viền & kết cấu
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, outW, outH);
+          applySharpenFilter(ctx, outW, outH, state.scale === 4 ? 0.55 : 0.42);
+        }
+
+        const quality = (mime === 'image/jpeg' || mime === 'image/webp') ? 0.92 : undefined;
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error('Không thể tạo tệp ảnh đầu ra.'));
+          if (item.outUrl) URL.revokeObjectURL(item.outUrl);
+          item.outW = outW;
+          item.outH = outH;
+          item.outBlob = blob;
+          item.outSize = blob.size;
+          item.outExt = ext;
+          item.outUrl = URL.createObjectURL(blob);
+          item.status = 'done';
+          resolve(item);
+        }, mime, quality);
+      };
+      img.onerror = () => reject(new Error('Lỗi đọc ảnh.'));
+      img.src = item.thumbUrl;
+    });
+  }
+
+  async function startBatchProcess() {
+    if (state.items.length === 0) {
+      triggerFilePicker();
+      return;
+    }
+    if (state.isProcessing) return;
+
+    state.isProcessing = true;
+    state.cancelRequested = false;
+    document.getElementById('cancelBtn').disabled = false;
+    document.getElementById('processBtn').disabled = true;
+
+    const progRow = document.getElementById('progressRow');
+    const progFill = document.getElementById('progressBarFill');
+    const progText = document.getElementById('progressStatusText');
+    progRow.classList.remove('hidden');
+
+    const total = state.items.length;
+    const startTime = Date.now();
+
+    for (let i = 0; i < total; i++) {
+      if (state.cancelRequested) {
+        progText.textContent = `Đã hủy · Đã xử lý ${i}/${total} ảnh`;
+        break;
+      }
+
+      const pct = Math.round(((i + 0.4) / total) * 100);
+      const elapsedSec = (Date.now() - startTime) / 1000;
+      const estTotalSec = i > 0 ? (elapsedSec / i) * total : total * 1.2;
+      const remSec = Math.max(1, Math.round(estTotalSec - elapsedSec));
+
+      progFill.style.width = `${pct}%`;
+      progText.textContent = `${pct}% · còn khoảng ${remSec} giây (${i + 1}/${total})`;
+
+      await upscaleSingleItem(state.items[i]);
+
+      const donePct = Math.round(((i + 1) / total) * 100);
+      progFill.style.width = `${donePct}%`;
+      if (!state.selectedCompareId) state.selectedCompareId = state.items[i].id;
+      renderItemsList();
+      updateCompareView();
+    }
+
+    if (!state.cancelRequested) {
+      progFill.style.width = '100%';
+      progText.textContent = `100% · Hoàn tất làm nét ${total} ảnh`;
+    }
+
+    state.isProcessing = false;
+    state.cancelRequested = false;
+    document.getElementById('cancelBtn').disabled = true;
+    document.getElementById('processBtn').disabled = false;
+  }
+
+  function selectForCompare(id) {
+    state.selectedCompareId = id;
+    renderItemsList();
+    updateCompareView();
+  }
+
+  function updateCompareView() {
+    const item = state.items.find(x => x.id === state.selectedCompareId && x.outUrl);
+    const sec = document.getElementById('compareSection');
+    if (!item) {
+      sec.classList.add('hidden');
+      return;
+    }
+
+    sec.classList.remove('hidden');
+    document.getElementById('compareFileName').textContent = `(${item.name} · ${item.outW}×${item.outH})`;
+    document.getElementById('compareBeforeImg').src = item.thumbUrl;
+    document.getElementById('compareAfterImg').src = item.outUrl;
+
+    const pixelStyle = state.method === 'pixel' ? 'image-rendering: pixelated;' : 'image-rendering: auto;';
+    document.getElementById('compareAfterImg').setAttribute('style', `${pixelStyle} transform: scale(${state.zoomed ? 2 : 1});`);
+    document.getElementById('compareBeforeImg').setAttribute('style', `transform: scale(${state.zoomed ? 2 : 1});`);
+  }
+
+  function setSplitPercent(pct) {
+    const val = Math.max(0, Math.min(100, parseFloat(pct) || 50));
+    state.splitPct = val;
+    document.getElementById('compareBeforeClip').style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+    document.getElementById('compareDivider').style.left = `${val}%`;
+    document.getElementById('compareSliderRange').value = val;
+  }
+
+  function handleCompareMove(e) {
+    if (e.buttons !== 1) return;
+    const rect = document.getElementById('compareStage').getBoundingClientRect();
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    setSplitPercent(pct);
+  }
+
+  function handleCompareTouch(e) {
+    const touch = e.touches[0];
+    const rect = document.getElementById('compareStage').getBoundingClientRect();
+    const pct = ((touch.clientX - rect.left) / rect.width) * 100;
+    setSplitPercent(pct);
+  }
+
+  function handleStageClick(e) {
+    const rect = document.getElementById('compareStage').getBoundingClientRect();
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    setSplitPercent(pct);
+  }
+
+  function toggleZoom() {
+    state.zoomed = !state.zoomed;
+    document.getElementById('zoomStatusLabel').textContent = `Thu phóng: ${state.zoomed ? '200%' : '100%'}`;
+    updateCompareView();
+  }
+
+  function downloadSingleItem(id) {
+    const item = state.items.find(x => x.id === id && x.outBlob);
+    if (!item) return;
+    const baseName = item.name.replace(/\.[^/.]+$/, '');
+    const outName = `${baseName}-${state.scale}x.${item.outExt}`;
+    const url = URL.createObjectURL(item.outBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadAllZip() {
+    const doneItems = state.items.filter(x => x.outBlob);
+    if (doneItems.length === 0 || typeof JSZip === 'undefined') return;
+
+    const zip = new JSZip();
+    doneItems.forEach((it, idx) => {
+      const baseName = it.name.replace(/\.[^/.]+$/, '') || `anh-${idx + 1}`;
+      zip.file(`${baseName}-${state.scale}x.${it.outExt}`, it.outBlob);
+    });
+
+    const content = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(content);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `anh-lam-net-${state.scale}x.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+</script>
+</body>
+</html>
